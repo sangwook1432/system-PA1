@@ -1,47 +1,80 @@
-    #include <unistd.h>
-    #include <fcntl.h>
-    #include <stdint.h>
-    #include <stdio.h>
-    #include"myheader.h"
+#include "myheader.h"
+#include <unistd.h>
+#include <fcntl.h>
+#include <stdio.h>
+#include <stdint.h>
 
-    #define USER_INPUT_MAX 4096
+#define MAX_LINE_LENGTH 8192
 
-    int main(int argc, const char* argv[]) {
-        if (argc < 2) {
-            const char* err_msg = "Please enter filename!\n";
-            write(STDERR_FILENO, err_msg, strlen(err_msg));
-            return 1;
-        }
-        const char* input_filename = argv[1];
+int main(int argc, const char* argv[]) {
+    if (argc != 2) {
+        const char* err_msg = "Usage: ./pa1 <search_file>\n";
+        write(STDERR_FILENO, err_msg, strlen(err_msg));
+        return 1;
+    }
 
-        char user_input[USER_INPUT_MAX];
-        
-        while(1){
-            memset(user_input,0,USER_INPUT_MAX);
+    const char* search_filename = argv[1];
 
-            ssize_t bytes_read = read(STDIN_FILENO,user_input,USER_INPUT_MAX - 1);
-            if(bytes_read <= 0){
+    int query_fd = STDIN_FILENO;
+
+    char read_char_buf[1];
+    char query_line_buffer[MAX_LINE_LENGTH];
+    int line_idx = 0;
+
+    while (read(query_fd, read_char_buf, 1) > 0) {
+        if (read_char_buf[0] != '\n') {
+            if (line_idx < MAX_LINE_LENGTH - 1) {
+                query_line_buffer[line_idx++] = read_char_buf[0];
+            }
+        } else {
+            query_line_buffer[line_idx] = '\0';
+
+            if (strcmp(query_line_buffer, "PA1EXIT") == 0) {
                 break;
             }
-
-            user_input[strcspn(user_input,"\n")] = '\0';
-
-            if(strcmp(user_input,"PA1EXIT") == 0) break;
-
-            
-            if(strchr(user_input,'"') != NULL){
-                operation3(input_filename,user_input);
+            if (strlen(query_line_buffer) == 0) {
+                write(STDOUT_FILENO, "\n", 1);
+            return;
             }
-            else if(strchr(user_input,'*') != NULL){
-                operation4(input_filename,user_input);
+    
+            if (strchr(query_line_buffer, '"') != NULL) {
+                operation3(search_filename, query_line_buffer);
+            } 
+            else if (strchr(query_line_buffer, '*') != NULL) {
+                operation4(search_filename, query_line_buffer);
+            } 
+            else if (strchr(query_line_buffer, ' ') != NULL) {
+                operation2(search_filename, query_line_buffer);
+            } 
+            else {
+                operation1(search_filename, query_line_buffer);
             }
-            else if(strchr(user_input,' ') != NULL){
-                operation2(input_filename,user_input);
+            line_idx = 0;
+        }
+    }
+
+    if (line_idx > 0) {
+        query_line_buffer[line_idx] = '\0';
+        if (strcmp(query_line_buffer, "PA1EXIT") != 0) {
+            if (strlen(query_line_buffer) == 0) {
+                write(STDOUT_FILENO, "\n", 1);
+                return;
             }
-            else{
-                operation1(input_filename,user_input);
+            if (strchr(query_line_buffer, '"') != NULL) {
+                operation3(search_filename, query_line_buffer);
+            } 
+            else if (strchr(query_line_buffer, '*') != NULL) {
+                operation4(search_filename, query_line_buffer);
+            } 
+            else if (strchr(query_line_buffer, ' ') != NULL) {
+                operation2(search_filename, query_line_buffer);
+            } 
+            else {
+                operation1(search_filename, query_line_buffer);
             }
         }
-
-        return 0;
     }
+    
+    return 0;
+}
+
